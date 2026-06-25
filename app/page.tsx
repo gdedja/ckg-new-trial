@@ -1,64 +1,108 @@
-import Image from "next/image";
+import Link from "next/link";
+import type { User } from "@supabase/supabase-js";
 
-export default function Home() {
+import { SupabaseMissingCallout } from "@/components/supabase-missing-callout";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+
+type HomeProps = {
+  searchParams: Promise<{ setup?: string }>;
+};
+
+export default async function Home({ searchParams }: HomeProps) {
+  const params = await searchParams;
+  const configured = isSupabaseConfigured();
+  const showSetup = params.setup === "supabase" || !configured;
+
+  let user: User | null = null;
+
+  if (configured) {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex min-h-svh flex-col bg-muted/30">
+      <header className="border-b bg-background/90 px-6 py-4 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between">
+          <span className="font-heading text-lg font-semibold">Ops Triage</span>
+          <div className="flex items-center gap-2">
+            {!configured ? null : user ? (
+              <Button
+                nativeButton={false}
+                render={<Link href="/dashboard" />}
+                size="sm"
+              >
+                Dashboard
+              </Button>
+            ) : (
+              <>
+                <Button
+                  nativeButton={false}
+                  render={<Link href="/login" />}
+                  variant="ghost"
+                  size="sm"
+                >
+                  Sign in
+                </Button>
+                <Button
+                  nativeButton={false}
+                  render={<Link href="/signup" />}
+                  size="sm"
+                >
+                  Sign up
+                </Button>
+              </>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+      </header>
+      <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
+        {showSetup ? <SupabaseMissingCallout /> : null}
+
+        <Card className="w-full max-w-lg border-0 shadow-md ring-1 ring-foreground/10">
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl font-semibold tracking-tight">
+              Internal operations triage
+            </CardTitle>
+            <CardDescription className="text-base">
+              {!configured
+                ? "Add Supabase keys in .env.local to enable sign-in and the dashboard."
+                : user
+                  ? `Signed in as ${user.email}. Open the dashboard to continue.`
+                  : "Sign in to access the protected dashboard and Supabase-backed tools."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap justify-center gap-3">
+            {!configured ? null : user ? (
+              <Button nativeButton={false} render={<Link href="/dashboard" />}>
+                Go to dashboard
+              </Button>
+            ) : (
+              <>
+                <Button nativeButton={false} render={<Link href="/login" />}>
+                  Sign in
+                </Button>
+                <Button
+                  nativeButton={false}
+                  render={<Link href="/signup" />}
+                  variant="outline"
+                >
+                  Create account
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </main>
     </div>
   );
